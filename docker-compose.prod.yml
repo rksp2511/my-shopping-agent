@@ -1,0 +1,28 @@
+# Production stack for a VPS: the app is only reachable through Caddy,
+# which provides HTTPS and a login prompt. Created/started by deploy/bootstrap.sh.
+services:
+  shopping-agent:
+    build: .
+    image: my-shopping-agent:latest
+    env_file: .env            # GROQ_API_KEY, created on the server (never committed)
+    volumes:
+      - shop-data:/app/data
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro   # generated on the server (never committed)
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - shopping-agent
+    restart: unless-stopped
+
+volumes:
+  shop-data:
+  caddy-data:
+  caddy-config:
